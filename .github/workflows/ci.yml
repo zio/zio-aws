@@ -819,6 +819,14 @@ jobs:
       with:
         node-version: 24.22.1
         registry-url: https://registry.npmjs.org
+    - name: Fetch docs dependencies
+      run: |-
+        for attempt in 1 2 3; do
+          sbt -J-XX:+UseG1GC -J-Xmx4g -J-Xms4g -J-Xss16m ++2.13.x docs/update && exit 0
+          echo "docs/update failed (attempt $attempt of 3)"
+          [ "$attempt" -lt 3 ] && sleep $((attempt * 120))
+        done
+        exit 1
     - name: Publish Docs to NPM Registry
       run: sbt -J-XX:+UseG1GC -J-Xmx4g -J-Xms4g -J-Xss16m ++2.13.x generateArtifactList docs/publishHashverToNpm
     - name: Check App Token
@@ -843,6 +851,12 @@ jobs:
       run: |-
         PACKAGE_NAME="@zio.dev/zio-aws"
         PACKAGE_VERSION=$(node -p "require('./website/docs/package.json').version")
+        for i in $(seq 1 30); do
+          if npm view "$PACKAGE_NAME@$PACKAGE_VERSION" version >/dev/null 2>&1; then break; fi
+          if [ "$i" -eq 30 ]; then echo "$PACKAGE_NAME@$PACKAGE_VERSION is not on npm after 5 minutes"; exit 1; fi
+          echo "Waiting for npm to list $PACKAGE_NAME@$PACKAGE_VERSION ($i/30)"
+          sleep 10
+        done
         curl -sSL --fail-with-body \
           -X POST \
           -H "Accept: application/vnd.github+json" \
