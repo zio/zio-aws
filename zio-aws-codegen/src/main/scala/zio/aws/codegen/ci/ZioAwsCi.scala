@@ -404,6 +404,21 @@ object ZioAwsCi {
           setupSbt,
           cacheSbt(os = "ubuntu-latest", scala = scala213),
           setupNode,
+          // Maven Central sometimes answers 429 (Too Many Requests) to a runner with a
+          // cold cache; that failed the docs publish of 7.59.14.1 while mdoc resolved
+          // the docs dependencies. Resolve them first, retrying after a pause, so the
+          // publish below starts with everything downloaded.
+          SingleStep(
+            "Fetch docs dependencies",
+            run = Some(
+              s"""|for attempt in 1 2 3; do
+                  |  sbt -J-XX:+UseG1GC -J-Xmx4g -J-Xms4g -J-Xss16m ++$scala213 docs/update && exit 0
+                  |  echo "docs/update failed (attempt $$attempt of 3)"
+                  |  [ "$$attempt" -lt 3 ] && sleep $$((attempt * 120))
+                  |done
+                  |exit 1""".stripMargin
+            )
+          ),
           sbt(
             "Publish Docs to NPM Registry",
             List(
@@ -442,6 +457,9 @@ object ZioAwsCi {
               "github_repo" -> Json.Str("zio/zio")
             )
           ),
+          // npm can take a minute or more to list a version it has just accepted, and
+          // zio/zio's update-docs job runs `yarn add` with the version sent here, so
+          // wait until npm serves it (as zio-sbt-ci's own notify step does since 0.8.10).
           SingleStep(
             "Notify the main repo about the new version of the docs package",
             env = Map(
@@ -450,6 +468,12 @@ object ZioAwsCi {
             run = Some(
               s"""|PACKAGE_NAME="$npmPackage"
                   |PACKAGE_VERSION=$$(node -p "require('./website/docs/package.json').version")
+                  |for i in $$(seq 1 30); do
+                  |  if npm view "$$PACKAGE_NAME@$$PACKAGE_VERSION" version >/dev/null 2>&1; then break; fi
+                  |  if [ "$$i" -eq 30 ]; then echo "$$PACKAGE_NAME@$$PACKAGE_VERSION is not on npm after 5 minutes"; exit 1; fi
+                  |  echo "Waiting for npm to list $$PACKAGE_NAME@$$PACKAGE_VERSION ($$i/30)"
+                  |  sleep 10
+                  |done
                   |curl -sSL --fail-with-body \\
                   |  -X POST \\
                   |  -H "Accept: application/vnd.github+json" \\
