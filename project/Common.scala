@@ -18,7 +18,7 @@ object Common extends AutoPlugin {
     val awsVersion = "2.59.16"
     val awsSubVersion = awsVersion.drop(awsVersion.indexOf('.') + 1)
     val http4sVersion = "0.23.39"
-    val blazeVersion = "0.23.18"
+    val blazeVersion = "0.23.19"
     val fs2Version = "3.16.0"
 
     val majorVersion = "7"
