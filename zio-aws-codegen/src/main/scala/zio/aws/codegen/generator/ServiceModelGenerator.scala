@@ -610,7 +610,7 @@ trait ServiceModelGenerator {
   private val maxCaseClassFields: Int = 254
 
   // Structures too large to be represented as a case class (e.g. the
-  // QuickSight Capabilities shape with 279 members) are generated as a wrapper
+  // QuickSight Capabilities shape with 659 members) are generated as a wrapper
   // around the built Java value instead, with one getter and one `with*`
   // method per field taking the place of the constructor parameters. The
   // public contract used by the rest of the generated code (`apply` with the
@@ -638,11 +638,24 @@ trait ServiceModelGenerator {
         q"""$applyBuilderChain.build().asInstanceOf[${javaType.typ}]"""
       else
         q"""$applyBuilderChain.build()"""
-    val asEditableChain = optionalFields.foldLeft(
-      Term.Apply(m.generatedType.term, requiredFields.map(_.getterCall)): Term
-    ) { case (term, fieldFragments) =>
-      q"""$term.${fieldFragments.witherName}(${fieldFragments.getterCall})"""
-    }
+    // `asEditable` sets the optional fields one statement at a time rather than
+    // through a single `.withA(...).withB(...)...` chain: such a chain nests the
+    // tree one level per field, and with hundreds of fields that overflows the
+    // stack of the recursive scalameta traversals metagen runs on the file.
+    val asEditableBase: Term =
+      Term.Apply(m.generatedType.term, requiredFields.map(_.getterCall))
+    val asEditableBody: Term =
+      if (optionalFields.isEmpty) asEditableBase
+      else {
+        val editable = Term.Name("zioAwsEditable")
+        val declareEditable: Stat =
+          q"""var ${Pat.Var(editable)}: ${m.generatedType.typ} = $asEditableBase"""
+        val setOptionalFields: List[Stat] = optionalFields.map {
+          fieldFragments =>
+            q"""$editable = $editable.${fieldFragments.witherName}(${fieldFragments.getterCall})"""
+        }
+        Term.Block((declareEditable :: setOptionalFields) :+ editable)
+      }
 
     val classMembers: List[Stat] =
       List[Stat](
@@ -689,7 +702,7 @@ trait ServiceModelGenerator {
           )
         )}
             trait ${readOnlyType.typName} {
-              def asEditable: ${m.generatedType.typ} = $asEditableChain
+              def asEditable: ${m.generatedType.typ} = $asEditableBody
               ..${fields.map(_.getterInterface)}
               ..${fields.map(_.zioGetterImplementation)}
             }
