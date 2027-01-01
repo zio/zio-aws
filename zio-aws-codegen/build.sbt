@@ -1,4 +1,4 @@
-val zioVersion = "2.1.28"
+val zioVersion = "2.2.0"
 val awsVersion = "2.61.9"
 
 sbtPlugin := true
