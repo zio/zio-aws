@@ -13,7 +13,7 @@ object Common extends AutoPlugin {
     val zioReactiveStreamsInteropVersion = "2.0.2"
     val zioConfigVersion = "4.1.3"
     val zioPreludeVersion = "1.0.0-RC49"
-    val catsEffectVersion = "3.7.1"
+    val catsEffectVersion = "3.7.2"
 
     val awsVersion = "2.61.9"
     val awsSubVersion = awsVersion.drop(awsVersion.indexOf('.') + 1)
