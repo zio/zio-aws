@@ -321,7 +321,7 @@ object ZioAwsCi {
 
   /** Returns the release job, which waits for the core build, the integration
     * tests and every client build job, loads the stored build targets and runs
-    * `sonaRelease`. It runs on master.
+    * `sonaReleaseInParts`. It runs on master.
     */
   def releaseJobs(
       moduleNames: Set[String],
@@ -355,7 +355,7 @@ object ZioAwsCi {
           ),
           sbt(
             "Publish artifacts",
-            List("sonaRelease"),
+            List("sonaReleaseInParts"),
             heapGb = 5,
             env = pgpEnv ++ Map(
               "SONATYPE_USERNAME" -> "${{ secrets.SONATYPE_USERNAME }}",
