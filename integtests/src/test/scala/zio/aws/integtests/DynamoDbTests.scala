@@ -158,7 +158,9 @@ object DynamoDbTests extends ZIOSpecDefault with Logging with Retries {
       } @@ nondeterministic @@ flaky @@ timeout(5.minutes),
       test("listTagsOfResource") {
         // simple paginated streaming
-        val N = 1000
+
+        // DynamoDB accepts at most 50 tags per table
+        val N = 50
         val steps = for {
           table <- testTable(s"${prefix}_lt")
           result <- ZIO.scoped {
