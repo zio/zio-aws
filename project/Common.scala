@@ -99,7 +99,8 @@ object Common extends AutoPlugin {
         else localStaging.value
       },
       Global / excludeLintKeys += sonaUploadRequestTimeout, // avoids noisy useless warnings
-      sonaUploadRequestTimeout := 12.hours,
+      // Less than the 6 hours of a GitHub job, so that an upload that hangs is tried again
+      sonaUploadRequestTimeout := 30.minutes,
       credentials ++=
         (for {
           username <- Option(System.getenv().get("SONATYPE_USERNAME"))
