@@ -1,5 +1,6 @@
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
+import java.time.Duration
 import java.util.Base64
 
 import sbt.*
@@ -138,6 +139,7 @@ object SonaReleaseInParts extends AutoPlugin {
         )
         .header("Authorization", s"Bearer $token")
         .header("User-Agent", userAgent)
+        .timeout(Duration.ofMinutes(2))
         .POST(HttpRequest.BodyPublishers.noBody())
         .build()
     Try(

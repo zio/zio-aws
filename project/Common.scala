@@ -99,7 +99,7 @@ object Common extends AutoPlugin {
         else localStaging.value
       },
       Global / excludeLintKeys += sonaUploadRequestTimeout, // avoids noisy useless warnings
-      // Less than the 6 hours of a GitHub job, so that an upload that hangs is tried again
+      // sbt gives up on an upload after about twice this time. That must be less than the 6 hours of a GitHub job.
       sonaUploadRequestTimeout := 30.minutes,
       credentials ++=
         (for {
